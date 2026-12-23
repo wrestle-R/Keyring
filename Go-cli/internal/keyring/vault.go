@@ -1,4 +1,4 @@
-package main
+package keyring
 
 import (
 	"bytes"
@@ -18,13 +18,18 @@ import (
 // Only these fields may leave the process. The encrypted copy of the index
 // also binds each credential to its provider before any operation is allowed.
 type Entry struct {
-	Name     string `json:"name"`
-	Provider string `json:"provider"`
-	Expires  string `json:"expires,omitempty"`
-	Updated  string `json:"updated,omitempty"`
-	Checked  string `json:"checked,omitempty"`
-	Status   string `json:"status,omitempty"`
-	Source   string `json:"source,omitempty"`
+	Name            string `json:"name"`
+	Provider        string `json:"provider"`
+	Expires         string `json:"expires,omitempty"`
+	Updated         string `json:"updated,omitempty"`
+	Checked         string `json:"checked,omitempty"`
+	Status          string `json:"status,omitempty"`
+	Account         string `json:"account,omitempty"`
+	VerifiedAccount string `json:"verifiedAccount,omitempty"`
+	Purpose         string `json:"purpose,omitempty"`
+	Issued          string `json:"issued,omitempty"`
+	Saved           string `json:"saved,omitempty"`
+	Desktop         bool   `json:"desktop,omitempty"`
 }
 
 type Record struct {
@@ -69,6 +74,7 @@ func openVault(dir string) (*vault, error) {
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS vault (
  id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL,
  inventory BLOB NOT NULL, ciphertext BLOB NOT NULL);
+ CREATE TABLE IF NOT EXISTS desktop_checks (ref TEXT PRIMARY KEY, status TEXT NOT NULL, login TEXT NOT NULL, checked TEXT NOT NULL);
  INSERT OR IGNORE INTO vault VALUES(1,0,'[]',x'');`)
 	if err != nil {
 		db.Close()

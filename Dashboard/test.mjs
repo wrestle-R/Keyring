@@ -19,14 +19,33 @@ test("MCP dashboard works in an embedded host", async (t) => {
     (html) => {
       const data = {
         initialized: true,
-        entries: [{ name: "npm personal", provider: "npm" }],
-        sources: [
-          { name: "GitHub CLI", provider: "GitHub", source: "gh" },
-          { name: "npm registry", provider: "npm", source: "npm" },
-          { name: "Vercel CLI", provider: "Vercel", source: "vercel" },
-          { name: "Docker Hub", provider: "Docker", source: "docker" },
-          { name: "registry.test", provider: "Docker", source: "docker" },
-          { name: "registry.example", provider: "Docker", source: "docker" },
+        entries: [
+          {
+            name: "Release automation",
+            provider: "GitHub",
+            account: "dev-example",
+            verifiedAccount: "dev-example",
+            purpose: "Publish releases from the build pipeline.",
+            issued: "2026-11-08",
+            saved: "2026-11-09T10:00:00Z",
+            status: "Verified",
+            desktop: true,
+          },
+          {
+            name: "Preview deployments",
+            provider: "Vercel",
+            account: "example-team",
+            purpose: "Deploy the docs site for review.",
+            saved: "2026-10-20T10:00:00Z",
+          },
+          {
+            name: "Repository maintenance",
+            provider: "GitHub",
+            account: "example-lab",
+            purpose: "Clean up old forks after patches are merged.",
+            saved: "2026-09-12T10:00:00Z",
+            desktop: true,
+          },
         ],
       };
       const result = () => ({
@@ -64,11 +83,11 @@ test("MCP dashboard works in an embedded host", async (t) => {
       };
       document.querySelector("iframe").srcdoc = html;
     },
-    await readFile("dist/dashboard.html", "utf8"),
+    await readFile("../Go-cli/internal/keyring/dist/dashboard.html", "utf8"),
   );
   const ui = page.frameLocator("iframe");
   const button = (name) => ui.getByRole("button", { name });
-  await ui.getByText("GitHub CLI", { exact: true }).waitFor();
+  await ui.getByText("Release automation", { exact: true }).waitFor();
   for (const width of [710, 350]) {
     await page.setViewportSize({ width, height: 780 });
     assert.equal(
@@ -78,21 +97,24 @@ test("MCP dashboard works in an embedded host", async (t) => {
       true,
     );
     if (process.env.KEYRING_TEST_SHOTS)
-      await ui
-        .locator("main")
-        .screenshot({
-          path: process.env.KEYRING_TEST_SHOTS + "/" + width + ".png",
-        });
+      await ui.locator("main").screenshot({
+        path: process.env.KEYRING_TEST_SHOTS + "/" + width + ".png",
+      });
   }
-  await ui.getByRole("searchbox").fill("Vercel");
+  assert.equal(await ui.locator("details,summary,[aria-expanded]").count(), 0);
+  assert.equal(await ui.getByText(/Linked|Vault|Docker|↗|›/).count(), 0);
+  await ui.getByRole("searchbox").fill("example-team");
   assert.equal(await ui.locator(".row").count(), 1);
-  await button("Add key").click();
-  await ui.getByLabel("Key name").fill("GitHub test");
+  await button("Add token").click();
+  await ui.getByLabel("Token name").fill("GitHub test");
   await ui.getByLabel("Provider").fill("GitHub");
   await button("Continue on desktop").click();
-  await button("GitHub test").click();
-  await button("Delete").click();
-  await button("Remove from vault").click();
+  await ui
+    .locator(".row")
+    .filter({ hasText: "GitHub test" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await button("Remove token").click();
   await button("Refresh").click();
   await page.waitForFunction(() => window.calls.length === 3);
   assert.deepEqual(await page.evaluate(() => window.calls[0].arguments), {
@@ -100,6 +122,9 @@ test("MCP dashboard works in an embedded host", async (t) => {
     name: "GitHub test",
     provider: "GitHub",
     expires: "",
+    issued: "",
+    account: "",
+    purpose: "",
   });
   assert.deepEqual(errors, []);
 });

@@ -1,4 +1,4 @@
-package main
+package keyring
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 
 type service struct {
 	db     *vault
-	home   string
+	dir    string
 	dialog desktop
 	guard  sync.Mutex
 }
@@ -21,18 +21,21 @@ type service struct {
 type View struct {
 	Initialized bool    `json:"initialized"`
 	Entries     []Entry `json:"entries"`
-	Sources     []Entry `json:"sources"`
 	Message     string  `json:"message,omitempty"`
 }
 
 type Action struct {
-	Operation string `json:"operation" jsonschema:"setup, add, edit, replace, delete, show, check or import-npm"`
-	Name      string `json:"name,omitempty" jsonschema:"Public credential alias only. Never pass a secret."`
-	Provider  string `json:"provider,omitempty" jsonschema:"Provider name for add. GitHub and npm support account checks."`
-	Expires   string `json:"expires,omitempty" jsonschema:"YYYY-MM-DD or empty for no expiry when adding or editing"`
-	Rename    string `json:"rename,omitempty" jsonschema:"Optional new alias when editing"`
+	Account   *string `json:"account,omitempty" jsonschema:"Public provider account handle"`
+	Purpose   *string `json:"purpose,omitempty" jsonschema:"Short nonsecret purpose or project context"`
+	Issued    *string `json:"issued,omitempty" jsonschema:"Provider issue date YYYY-MM-DD when known"`
+	Operation string  `json:"operation" jsonschema:"setup, add, edit, replace, delete, show or check"`
+	Name      string  `json:"name,omitempty" jsonschema:"Public credential alias only. Never pass a secret."`
+	Provider  string  `json:"provider,omitempty" jsonschema:"Provider name for add. GitHub and npm support account checks."`
+	Expires   string  `json:"expires,omitempty" jsonschema:"YYYY-MM-DD or empty for unknown expiry when adding or editing"`
+	Rename    string  `json:"rename,omitempty" jsonschema:"Optional new alias when editing"`
 }
 
+var errBusy = errors.New("Finish the open Keyring dialog first.")
 var label = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,63}$`)
 var errInput = errors.New("Use a short public name or provider with letters, numbers, spaces, dots, dashes or underscores.")
 
@@ -49,12 +52,24 @@ func (s *service) view() (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return View{Initialized: state.revision > 0, Entries: state.entries, Sources: linked(s.home)}, nil
+	refs, err := s.references()
+	if err != nil {
+		return View{}, err
+	}
+	entries := slices.DeleteFunc(state.entries, isLegacy)
+	for _, ref := range refs {
+		if _, found := findEntry(entries, ref.Name); found {
+			return View{}, errReference
+		}
+	}
+	entries = append(entries, refs...)
+	slices.SortStableFunc(entries, func(a, b Entry) int { return strings.Compare(b.Saved, a.Saved) })
+	return View{Initialized: state.revision > 0, Entries: entries}, nil
 }
 
 func (s *service) run(ctx context.Context, a Action) (View, error) {
 	if !s.guard.TryLock() {
-		return View{}, errors.New("Finish the open Keyring dialog first.")
+		return View{}, errBusy
 	}
 	defer s.guard.Unlock()
 	state, err := s.db.load()
@@ -64,8 +79,14 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 	a.Name = strings.TrimSpace(a.Name)
 	a.Provider = strings.TrimSpace(a.Provider)
 	a.Rename = strings.TrimSpace(a.Rename)
-	if a.Operation == "import-npm" {
-		a.Provider = "npm"
+	if a.Account != nil && *a.Account != "" && !safeAccount.MatchString(*a.Account) {
+		return View{}, errors.New("Use a public account handle.")
+	}
+	if a.Issued != nil && !validDate(*a.Issued) {
+		return View{}, errors.New("Choose a valid issue date.")
+	}
+	if a.Purpose != nil && (len(*a.Purpose) > 200 || strings.ContainsAny(*a.Purpose, "\r\n")) {
+		return View{}, errors.New("Use a single short purpose.")
 	}
 	if a.Operation != "setup" && !label.MatchString(a.Name) {
 		return View{}, errInput
@@ -77,6 +98,25 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 		return View{}, errors.New("Choose a valid expiration date.")
 	}
 	i := slices.IndexFunc(state.entries, func(e Entry) bool { return strings.EqualFold(e.Name, a.Name) })
+	refs, err := s.references()
+	if err != nil {
+		return View{}, err
+	}
+	if e, found := findEntry(refs, a.Name); found {
+		if i >= 0 {
+			return View{}, errReference
+		}
+		if a.Operation != "check" {
+			return View{}, errors.New("This name belongs to a desktop token. Manage it in the desktop keyring.")
+		}
+		if e.Expires != "" && e.Expires < time.Now().Format(time.DateOnly) {
+			return View{}, errors.New("This token has expired.")
+		}
+		return s.checkDesktop(ctx, e, state)
+	}
+	if _, found := findEntry(refs, a.Rename); found {
+		return View{}, errReference
+	}
 	action := ""
 	msg := ""
 	switch a.Operation {
@@ -85,7 +125,7 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 			return View{}, errors.New("Keyring is already initialized.")
 		}
 		msg = "Vault ready."
-	case "add", "import-npm":
+	case "add":
 		if !label.MatchString(a.Provider) {
 			return View{}, errInput
 		}
@@ -93,9 +133,6 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 			return View{}, errors.New("That name is in use. Choose another or replace the existing token.")
 		}
 		action = "Add " + a.Name + " (" + a.Provider + ")"
-		if a.Operation == "import-npm" {
-			action = "Copy the local npm registry token into " + a.Name
-		}
 		msg = "Credential saved."
 	case "replace", "edit", "delete", "show", "check":
 		if i < 0 {
@@ -145,13 +182,12 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	switch a.Operation {
-	case "add", "replace", "import-npm":
-		var token string
-		if a.Operation == "import-npm" {
-			token, err = npmToken(s.home)
-		} else {
-			token, err = s.dialog.ask(ctx, "Enter the new token for "+a.Name+". Only paste the token here.")
+	case "add", "replace":
+		provider := a.Provider
+		if i >= 0 {
+			provider = records[i].Provider
 		}
+		token, err := s.dialog.ask(ctx, "Enter the new token for "+a.Name+" ("+provider+"). Only paste the token here.")
 		if err != nil {
 			return View{}, err
 		}
@@ -164,11 +200,16 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 			}
 		}
 		if i < 0 {
-			records = append(records, Record{Entry: Entry{Name: a.Name, Provider: a.Provider, Expires: a.Expires, Updated: now}, Secret: token})
+			records = append(records, Record{Entry: Entry{Name: a.Name, Provider: a.Provider, Expires: a.Expires, Updated: now, Saved: now}, Secret: token})
 		} else {
 			r := &records[i]
 			r.Secret = token
 			r.Checked = ""
+			r.Saved = now
+			r.VerifiedAccount = ""
+			r.Issued = ""
+			r.Expires = ""
+			r.Account = ""
 			r.Status = ""
 			r.Updated = now
 			msg = "Token replaced. Check the expiry date."
@@ -179,11 +220,12 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 		}
 		return s.view()
 	case "check":
-		status, err := checkAccount(ctx, records[i].Provider, records[i].Secret)
+		status, login, err := checkAccount(ctx, records[i].Provider, records[i].Secret)
 		if err != nil {
 			return View{}, err
 		}
 		records[i].Status = status
+		records[i].VerifiedAccount = login
 		records[i].Checked = now
 		msg = records[i].Provider + " authentication: " + status
 	case "edit":
@@ -194,6 +236,24 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 	case "delete":
 		records = slices.Delete(records, i, i+1)
 		msg = "Local copy removed. The provider token remains active."
+	}
+	if a.Operation == "add" || a.Operation == "edit" || a.Operation == "replace" {
+		if i < 0 {
+			i = len(records) - 1
+		}
+		e := &records[i]
+		if a.Account != nil {
+			e.Account = *a.Account
+		}
+		if a.Issued != nil {
+			e.Issued = *a.Issued
+		}
+		if a.Purpose != nil {
+			e.Purpose = *a.Purpose
+		}
+		if e.Expires != "" && e.Issued > e.Expires {
+			return View{}, errors.New("Issue date must precede expiry.")
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return View{}, err
@@ -208,7 +268,7 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 
 func expiryLabel(date string) string {
 	if date == "" {
-		return "Never"
+		return "unknown"
 	}
 	return date
 }

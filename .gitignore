@@ -1,6 +1,8 @@
 /keyring
-/node_modules/
-/dist/
+node_modules/
+dist/
+/Go-cli/bin/
 *.db*
 *.age
 .env*
+desktop.json

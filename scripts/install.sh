@@ -11,7 +11,7 @@ fi
 if [[ -e "$bin/keyring" ]] && ! go version -m "$bin/keyring" | grep -Fq 'github.com/wrestle-R/Keyring'; then
   echo "Another keyring command already exists." >&2; exit 1
 fi
-npm run build
-install -m 0755 ./keyring "$bin/keyring"
+npm --prefix Go-cli run build
+install -m 0755 Go-cli/bin/keyring "$bin/keyring"
 if [[ ! -e "$skill" ]]; then ln -s "$PWD/skills/keyring" "$skill"; fi
 echo "Installed $bin/keyring and $skill"

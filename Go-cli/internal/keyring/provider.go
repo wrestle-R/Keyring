@@ -1,4 +1,4 @@
-package main
+package keyring
 
 import (
 	"context"
@@ -39,7 +39,7 @@ func providerRequest(ctx context.Context, endpoint, token string, dest any) (boo
 	return true, nil
 }
 
-func checkAccount(ctx context.Context, provider, token string) (string, error) {
+func checkAccount(ctx context.Context, provider, token string) (string, string, error) {
 	var data struct {
 		Login    string `json:"login"`
 		Username string `json:"username"`
@@ -49,17 +49,24 @@ func checkAccount(ctx context.Context, provider, token string) (string, error) {
 	if npm {
 		endpoint = "https://registry.npmjs.org/-/whoami"
 	} else if !strings.EqualFold(provider, "GitHub") {
-		return "", errProvider
+		return "", "", errProvider
 	}
 	ok, err := providerRequest(ctx, endpoint, token, &data)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if !ok {
-		return "Rejected", nil
+		return "Rejected", "", nil
 	}
 	if (npm && data.Username == "") || (!npm && data.Login == "") {
-		return "", errProvider
+		return "", "", errProvider
 	}
-	return "Verified", nil
+	login := data.Login
+	if npm {
+		login = data.Username
+	}
+	if !safeAccount.MatchString(login) || strings.Contains(login, token) {
+		return "", "", errProvider
+	}
+	return "Verified", login, nil
 }

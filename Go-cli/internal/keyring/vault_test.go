@@ -1,4 +1,4 @@
-package main
+package keyring
 
 import (
 	"bytes"
@@ -38,24 +38,21 @@ func fixture(t *testing.T) (*service, *testPrompt) {
 	}
 	t.Cleanup(func() { db.Close() })
 	p := &testPrompt{}
-	return &service{db: db, home: root, dialog: p}, p
+	return &service{db: db, dir: root, dialog: p}, p
 }
 
 const pass = "test-only-passphrase"
 const fake = "fake-example-for-tests"
 
-func TestImport(t *testing.T) {
+func TestAdd(t *testing.T) {
 	s, p := fixture(t)
-	if err := os.WriteFile(filepath.Join(s.home, ".npmrc"), []byte("//registry.npmjs.org/:_authToken="+fake+"\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	p.answers = []string{pass, pass}
-	view, err := s.run(t.Context(), Action{Operation: "import-npm", Name: "npm local"})
-	if err != nil || len(view.Sources) != 1 || len(view.Entries) != 1 {
-		t.Fatal("import", err)
+	p.answers = []string{pass, pass, fake}
+	view, err := s.run(t.Context(), Action{Operation: "add", Name: "npm local", Provider: "npm"})
+	if err != nil || len(view.Entries) != 1 {
+		t.Fatal("add", err)
 	}
 	raw, _ := json.Marshal(view)
-	stored, err := os.ReadFile(filepath.Join(s.home, "data", "keyring.db"))
+	stored, err := os.ReadFile(filepath.Join(s.dir, "data", "keyring.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +103,7 @@ func TestLifecycle(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"login":"test-user"}`))}, nil
 	})}
 	a = Action{Name: "work", Operation: "check"}
-	if run(a, nil, pass).Entries[0].Status != "Verified" {
+	if e := run(a, nil, pass).Entries[0]; e.Status != "Verified" || e.VerifiedAccount != "test-user" {
 		t.Fatal("not verified")
 	}
 	a.Operation = "replace"

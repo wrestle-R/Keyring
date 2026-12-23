@@ -1,4 +1,4 @@
-package main
+package keyring
 
 import (
 	"io"
@@ -22,7 +22,7 @@ func TestNpmVerification(t *testing.T) {
 			}
 			return &http.Response{StatusCode: tc.code, Body: io.NopCloser(strings.NewReader(`{"username":"private","message":"fake-value"}`))}, nil
 		})}
-		got, err := checkAccount(t.Context(), "npm", fake)
+		got, _, err := checkAccount(t.Context(), "npm", fake)
 		if got != tc.want || (err != nil) != (tc.want == "") {
 			t.Fatal("wrong result", tc.code)
 		}

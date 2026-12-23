@@ -1,0 +1,12 @@
+{
+  "name": "keyring-t3-cli",
+  "private": true,
+  "version": "0.2.0",
+  "bin": {
+    "keyring": "npm/keyring.cjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "go test ./..."
+  }
+}

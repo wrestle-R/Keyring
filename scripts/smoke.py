@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 server = subprocess.Popen(
-    [sys.argv[1] if len(sys.argv) > 1 else "./keyring", "serve"],
+    [sys.argv[1] if len(sys.argv) > 1 else "./Go-cli/bin/keyring", "serve"],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
 )
 
@@ -33,10 +33,7 @@ try:
     assert asset["mimeType"] == "text/html;profile=mcp-app"
     assert "<title>Keyring</title>" in asset["text"]
     result = call("tools/call", dict(name="open_keyring", arguments={}), 4)["structuredContent"]
-    print("Dashboard ready.", len(result["entries"]), "saved and", len(result["sources"]), "linked.")
-    if "--github" in sys.argv[2:]:
-        data = call("tools/call", dict(name="github_repositories", arguments={}), 5)
-        print("GitHub returned", len(data["structuredContent"]["names"]), "repository names.")
+    print("Dashboard ready.", len(result["entries"]), "personal token records.")
 finally:
     server.stdin.close()
     server.wait(timeout=5)

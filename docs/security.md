@@ -1,23 +1,40 @@
-# What stays on the laptop
+# Storage and access
 
-Keyring stores the vault in `$XDG_DATA_HOME/keyring-t3/keyring.db` or, by default, `~/.local/share/keyring-t3/keyring.db`. The directory uses mode 0700 and the database starts with mode 0600. Back up the database while Keyring is idle. Keep the passphrase separately. There is no password reset.
+## Local tokens
 
-## What the agent sees
+The default data directory is `~/.local/share/keyring-t3`. Setting `XDG_DATA_HOME` moves it under that directory. The data folder uses mode 0700 and the database starts with mode 0600.
 
-The agent can read credential labels, provider names, expiry dates, check results, configured CLI sources and Docker registry names. These fields are visible in SQLite and may persist in thread history. Use public labels. The agent can also request up to 30 GitHub repository names, including private repositories. An existing GitHub CLI login can service this request without a Keyring passphrase.
+Keyring encrypts local token values and a copy of their metadata together using [age](https://pkg.go.dev/filippo.io/age) passphrase mode. It checks the metadata against the decrypted copy before using a local token. A stale write fails if another session updated the vault. Keep a private backup while the app is idle and keep the passphrase separately.
 
-Keyring encrypts the complete credential list with [age](https://pkg.go.dev/filippo.io/age) using its passphrase mode. It checks the public index against the decrypted copy before use. Two sessions can read the vault at once. A stale write fails and requires a refresh. A full database rollback or deletion by another process remains possible.
+Public labels, provider names, purposes, saved and issued dates, expiry, check results and account handles are visible in the local index and may appear in chat history. Only use nonsecret text for these fields. A snapshot includes the same metadata.
 
-## What a prompt authorizes
+KDialog runs on the machine hosting the MCP server. Check the requested operation before approving it. Viewing a local token opens a private desktop window. Anyone watching the screen can see it, and clipboard history may retain text you copy.
 
-Keyring opens KDialog on the Linux host running the MCP server. Check the action, credential name and destination before entering a passphrase. Cancel unexpected prompts. Keyring asks again for each vault operation. The passphrase and decrypted data pass through process memory. Keyring does not guarantee memory erasure.
+## Existing GitHub personal access tokens
 
-Viewing a token opens a desktop window using an anonymous memory file. Anyone who can see your screen can see it. If you copy the text, clipboard history may retain it. Keyring does not send the displayed value back to T3.
+Keyring can reference individual GitHub PATs you already store in the Linux Secret Service. It does not scan CLI configurations or copy the values into its database. Set up a local passphrase before using a reference.
 
-Verify sends the selected token only to GitHub's user API or npm's registry identity endpoint. Listing repositories with a saved key uses GitHub's repositories endpoint. These requests reject redirects. Verification records a point-in-time result. A date you enter is a reminder, not provider-side enforcement.
+The optional `desktop.json` file in the private data directory uses mode 0600. Add metadata only. This fictional example identifies an existing item by its service, account and optional purpose attribute. Each combination must identify exactly one item.
 
-## What linked means
+```json
+[
+  {
+    "name": "Release automation",
+    "service": "github.com",
+    "account": "example-user",
+    "selector": "releases",
+    "purpose": "Publish release notes",
+    "saved": "2026-05-01T10:00:00Z"
+  }
+]
+```
 
-Discovery checks known settings for GitHub CLI, npm, Vercel CLI, Expo and Docker. It reads those local files to detect entries, and returns only metadata. Stale entries can remain after logout. Importing npm creates an independent encrypted copy. Rotate or revoke the original through the provider and update both copies as needed.
+Supported services are `github.com` and `github`. The selector matches the item's purpose attribute. The human-readable purpose is separate. Use the desktop item's creation timestamp for saved. Optional issued and expires dates use YYYY-MM-DD. Leave them out without provider evidence.
 
-An unrestricted agent or malicious process running under your account may read the original CLI files, replace the binary, imitate prompts or inspect a desktop session. Only enable the server in trusted environments. For stronger separation, run untrusted agents under a separate account or on another machine.
+Reading the dashboard only reads the reference metadata and previous verification results. The operating system retains the token. Keyring requests a specific referenced PAT only after local passphrase approval for a GitHub check or repository listing. Manage or remove the underlying value in the desktop keyring. Remove stale reference metadata separately.
+
+## Verification
+
+Keyring sends the selected token to GitHub’s user endpoint or npm’s registry identity endpoint. GitHub repository listing uses the authenticated user's repositories endpoint. These requests reject redirects. A 401 means the provider rejected the credential. It doesn’t explain why. A verification result describes the last check and can become stale if a token changes outside Keyring.
+
+A process with unrestricted access to your account could access an unlocked desktop keyring, alter files or impersonate a prompt. Only use trusted agent sessions. Keep untrusted agents in a separate account or on another machine.

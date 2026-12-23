@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node web/build.mjs && go build -trimpath -o keyring .",
-    "test": "node web/build.mjs && go test ./... && node --test web/test.mjs"
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

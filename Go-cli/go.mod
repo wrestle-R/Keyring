@@ -1,4 +1,4 @@
-module github.com/wrestle-R/Keyring
+module github.com/wrestle-R/Keyring/Go-cli
 
 go 1.26.0
 
