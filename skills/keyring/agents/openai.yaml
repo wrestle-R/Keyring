@@ -1,6 +1,6 @@
 interface:
   display_name: "Keyring"
-  short_description: "Manage personal access tokens by account and purpose"
+  short_description: "Manage personal access tokens by account and type"
   default_prompt: "Use $keyring to open my personal access token dashboard."
 
 policy:

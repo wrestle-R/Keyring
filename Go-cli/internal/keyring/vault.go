@@ -26,7 +26,7 @@ type Entry struct {
 	Status          string `json:"status,omitempty"`
 	Account         string `json:"account,omitempty"`
 	VerifiedAccount string `json:"verifiedAccount,omitempty"`
-	Purpose         string `json:"purpose,omitempty"`
+	TokenType       string `json:"tokenType,omitempty"`
 	Issued          string `json:"issued,omitempty"`
 	Saved           string `json:"saved,omitempty"`
 	Desktop         bool   `json:"desktop,omitempty"`

@@ -56,6 +56,7 @@ main {
   padding: 20px 24px 14px;
 }
 button,
+select,
 input {
   font: inherit;
   color: inherit;
@@ -273,13 +274,26 @@ strong {
 .Expiring {
   color: var(--warn);
 }
-.purpose,
 .meta,
 .actions {
   margin: 9px 0 0 48px;
 }
-.purpose {
-  font-size: 13.5px;
+.token-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.type {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--blue);
+  background: var(--pale);
+}
+.snapshot .type {
+  background: var(--secondary);
   color: var(--ink);
 }
 .meta {
@@ -337,6 +351,7 @@ form label {
   display: block;
   margin: 12px 0;
 }
+form select,
 form input {
   display: block;
   background: var(--paper);
@@ -373,7 +388,6 @@ form button {
   .search {
     width: 100%;
   }
-  .purpose,
   .meta,
   .actions {
     margin-left: 0;

@@ -22,7 +22,7 @@ func server(s *service) *mcp.Server {
 		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: uri, MIMEType: mime, Text: dashboard}}}, nil
 	})
 	for _, name := range []string{"open_keyring", "list_credentials"} {
-		tool := &mcp.Tool{Name: name, Description: "List personal access tokens with account, purpose, issue, saved and expiry dates. Only verifiedAccount is confirmed by the provider.", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}
+		tool := &mcp.Tool{Name: name, Description: "List tokens with account, token type, issue, saved and expiry dates. Only verifiedAccount is confirmed by the provider.", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}
 		if name == "open_keyring" {
 			tool.Description = "Open the interactive Keyring credential dashboard. Use this when the user wants to see or manage their keys."
 			tool.Meta = mcp.Meta{"ui": map[string]any{"resourceUri": uri}}

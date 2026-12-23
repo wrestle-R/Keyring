@@ -171,7 +171,7 @@ function Keyring() {
     });
   }
   const rows = (view?.entries || []).filter((e) =>
-    [e.name, e.provider, e.purpose, e.verifiedAccount, e.account, status(e)]
+    [e.name, e.provider, e.tokenType, e.verifiedAccount, e.account, status(e)]
       .join(" ")
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
@@ -241,7 +241,7 @@ function Keyring() {
             <>
               <div className="toolbar">
                 <h2>
-                  Personal access tokens <span>{view.entries.length}</span>
+                  Tokens <span>{view.entries.length}</span>
                 </h2>
                 <label className="search">
                   <Search />
@@ -259,7 +259,19 @@ function Keyring() {
                   <div className="lead">
                     <Logo provider={e.provider} />
                     <div className="id">
-                      <strong>{e.name}</strong>
+                      <div className="token-heading">
+                        <strong>{e.name}</strong>
+                        <span
+                          className="type"
+                          title={
+                            e.tokenType === "PAT"
+                              ? "Personal access token"
+                              : undefined
+                          }
+                        >
+                          {e.tokenType || "Unknown type"}
+                        </span>
+                      </div>
                       <div className="owner">
                         {e.provider} ·{" "}
                         {e.verifiedAccount || e.account ? (
@@ -280,7 +292,6 @@ function Keyring() {
                         login.
                       </p>
                     )}
-                  {e.purpose && <p className="purpose">{e.purpose}</p>}
                   <div className="meta">
                     <span>
                       Saved <b>{date(e.saved)}</b>
@@ -348,15 +359,13 @@ function Keyring() {
               {!rows.length && (
                 <div className="empty">
                   <KeyRound />
-                  <strong>
-                    {search ? "No matches" : "No personal access tokens yet"}
-                  </strong>
+                  <strong>{search ? "No matches" : "No tokens yet"}</strong>
                   <p>
                     {search
-                      ? "Try a provider, account, or project."
+                      ? "Try a provider, account, or token type."
                       : snapshot
                         ? "Open the Keyring MCP app to add a token."
-                        : "Choose Add token to save your first personal access token."}
+                        : "Choose Add token to save your first token."}
                   </p>
                 </div>
               )}
@@ -383,11 +392,7 @@ function Keyring() {
             </section>
           ) : (
             <form onSubmit={submit}>
-              <h2>
-                {panel === "edit"
-                  ? "Edit token details"
-                  : "Add personal access token"}
-              </h2>
+              <h2>{panel === "edit" ? "Edit token details" : "Add token"}</h2>
               <p>
                 Only enter public details here. The desktop prompt handles
                 secrets.
@@ -430,13 +435,14 @@ function Keyring() {
                 />
               </label>
               <label>
-                Purpose
-                <input
-                  name="purpose"
-                  placeholder="What did you create this for?"
-                  defaultValue={entry?.purpose}
-                  maxLength={200}
-                />
+                Token type
+                <select name="tokenType" defaultValue={entry?.tokenType || ""}>
+                  <option value="">Unspecified</option>
+                  <option value="PAT">Personal access token (PAT)</option>
+                  <option>API key</option>
+                  <option>OAuth token</option>
+                  <option>Other</option>
+                </select>
               </label>
               <div className="dates">
                 <label>

@@ -19,7 +19,7 @@ func TestDesktopInventoryDoesNotReadCLIOrNeedUnlock(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ref := reference{Name: "Release", Account: "example", Saved: "2026-10-01T12:00:00Z", Purpose: "Publish releases", Service: "github.com", Selector: "private-selector"}
+	ref := reference{Name: "Release", Account: "example", Saved: "2026-10-01T12:00:00Z", Service: "github.com", Selector: "private-selector"}
 	path := filepath.Join(s.dir, "desktop.json")
 	raw, _ := json.Marshal([]reference{ref})
 	if err := os.WriteFile(path, raw, 0600); err != nil {
@@ -29,7 +29,7 @@ func TestDesktopInventoryDoesNotReadCLIOrNeedUnlock(t *testing.T) {
 		t.Fatal(err)
 	}
 	view, err := s.view()
-	if err != nil || len(view.Entries) != 1 || !view.Entries[0].Desktop || view.Entries[0].Issued != "" || view.Entries[0].VerifiedAccount != "" {
+	if err != nil || len(view.Entries) != 1 || view.Entries[0].TokenType != "PAT" || !view.Entries[0].Desktop || view.Entries[0].Issued != "" || view.Entries[0].VerifiedAccount != "" {
 		t.Fatal("unexpected inventory", err)
 	}
 	public, _ := json.Marshal(view)
@@ -61,21 +61,21 @@ func TestDesktopInventoryDoesNotReadCLIOrNeedUnlock(t *testing.T) {
 func TestTokenDatesAndOwner(t *testing.T) {
 	s, p := fixture(t)
 	issued := "2026-09-12"
-	purpose := "Automation"
+	kind := "API key"
 	handle := "example"
 	p.answers = []string{pass, pass, fake}
-	v, err := s.run(t.Context(), Action{Name: "test", Provider: "GitHub", Account: &handle, Issued: &issued, Purpose: &purpose, Operation: "add"})
+	v, err := s.run(t.Context(), Action{Name: "test", Provider: "GitHub", Account: &handle, Issued: &issued, TokenType: &kind, Operation: "add"})
 	if err != nil || v.Entries[0].Saved == "" || v.Entries[0].Issued != issued || v.Entries[0].VerifiedAccount != "" {
 		t.Fatal("incorrect metadata", err)
 	}
 	p.answers = []string{pass}
 	edited, err := s.run(t.Context(), Action{Name: "test", Operation: "edit", Rename: "test two"})
-	if err != nil || edited.Entries[0].Saved != v.Entries[0].Saved || edited.Entries[0].Purpose != purpose {
+	if err != nil || edited.Entries[0].Saved != v.Entries[0].Saved || edited.Entries[0].TokenType != kind {
 		t.Fatal("metadata lost", err)
 	}
 	p.answers = []string{pass, "second-fake"}
 	replaced, err := s.run(t.Context(), Action{Name: "test two", Operation: "replace"})
-	if err != nil || replaced.Entries[0].Issued != "" || replaced.Entries[0].Account != "" {
+	if err != nil || replaced.Entries[0].Issued != "" || replaced.Entries[0].Account != "" || replaced.Entries[0].TokenType != "" {
 		t.Fatal("leaked prior identity", err)
 	}
 }

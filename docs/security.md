@@ -6,7 +6,7 @@ The default data directory is `~/.local/share/keyring-t3`. Setting `XDG_DATA_HOM
 
 Keyring encrypts local token values and a copy of their metadata together using [age](https://pkg.go.dev/filippo.io/age) passphrase mode. It checks the metadata against the decrypted copy before using a local token. A stale write fails if another session updated the vault. Keep a private backup while the app is idle and keep the passphrase separately.
 
-Public labels, provider names, purposes, saved and issued dates, expiry, check results and account handles are visible in the local index and may appear in chat history. Only use nonsecret text for these fields. A snapshot includes the same metadata.
+Public labels, provider names, token types, saved and issued dates, expiry, check results and account handles are visible in the local index and may appear in chat history. Only use nonsecret text for these fields. A snapshot includes the same metadata.
 
 KDialog runs on the machine hosting the MCP server. Check the requested operation before approving it. Viewing a local token opens a private desktop window. Anyone watching the screen can see it, and clipboard history may retain text you copy.
 
@@ -23,13 +23,12 @@ The optional `desktop.json` file in the private data directory uses mode 0600. A
     "service": "github.com",
     "account": "example-user",
     "selector": "releases",
-    "purpose": "Publish release notes",
     "saved": "2026-05-01T10:00:00Z"
   }
 ]
 ```
 
-Supported services are `github.com` and `github`. The selector matches the item's purpose attribute. The human-readable purpose is separate. Use the desktop item's creation timestamp for saved. Optional issued and expires dates use YYYY-MM-DD. Leave them out without provider evidence.
+Supported services are `github.com` and `github`. The selector matches the item's purpose attribute. Use the desktop item's creation timestamp for saved. Optional issued and expires dates use YYYY-MM-DD. Leave them out without provider evidence.
 
 Reading the dashboard only reads the reference metadata and previous verification results. The operating system retains the token. Keyring requests a specific referenced PAT only after local passphrase approval for a GitHub check or repository listing. Manage or remove the underlying value in the desktop keyring. Remove stale reference metadata separately.
 

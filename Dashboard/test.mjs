@@ -25,7 +25,7 @@ test("MCP dashboard works in an embedded host", async (t) => {
             provider: "GitHub",
             account: "dev-example",
             verifiedAccount: "dev-example",
-            purpose: "Publish releases from the build pipeline.",
+            tokenType: "PAT",
             issued: "2026-11-08",
             saved: "2026-11-09T10:00:00Z",
             status: "Verified",
@@ -35,14 +35,14 @@ test("MCP dashboard works in an embedded host", async (t) => {
             name: "Preview deployments",
             provider: "Vercel",
             account: "example-team",
-            purpose: "Deploy the docs site for review.",
+            tokenType: "PAT",
             saved: "2026-10-20T10:00:00Z",
           },
           {
             name: "Repository maintenance",
             provider: "GitHub",
             account: "example-lab",
-            purpose: "Clean up old forks after patches are merged.",
+            tokenType: "PAT",
             saved: "2026-09-12T10:00:00Z",
             desktop: true,
           },
@@ -103,11 +103,14 @@ test("MCP dashboard works in an embedded host", async (t) => {
   }
   assert.equal(await ui.locator("details,summary,[aria-expanded]").count(), 0);
   assert.equal(await ui.getByText(/Linked|Vault|Docker|↗|›/).count(), 0);
+  assert.equal(await ui.getByText("PAT", { exact: true }).count(), 3);
   await ui.getByRole("searchbox").fill("example-team");
   assert.equal(await ui.locator(".row").count(), 1);
   await button("Add token").click();
   await ui.getByLabel("Token name").fill("GitHub test");
   await ui.getByLabel("Provider").fill("GitHub");
+  assert.equal(await ui.getByLabel("Purpose").count(), 0);
+  await ui.getByLabel("Token type").selectOption("API key");
   await button("Continue on desktop").click();
   await ui
     .locator(".row")
@@ -124,7 +127,7 @@ test("MCP dashboard works in an embedded host", async (t) => {
     expires: "",
     issued: "",
     account: "",
-    purpose: "",
+    tokenType: "API key",
   });
   assert.deepEqual(errors, []);
 });

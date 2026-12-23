@@ -26,7 +26,7 @@ type View struct {
 
 type Action struct {
 	Account   *string `json:"account,omitempty" jsonschema:"Public provider account handle"`
-	Purpose   *string `json:"purpose,omitempty" jsonschema:"Short nonsecret purpose or project context"`
+	TokenType *string `json:"tokenType,omitempty" jsonschema:"PAT, API key, OAuth token, Other, or empty for unknown"`
 	Issued    *string `json:"issued,omitempty" jsonschema:"Provider issue date YYYY-MM-DD when known"`
 	Operation string  `json:"operation" jsonschema:"setup, add, edit, replace, delete, show or check"`
 	Name      string  `json:"name,omitempty" jsonschema:"Public credential alias only. Never pass a secret."`
@@ -85,8 +85,12 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 	if a.Issued != nil && !validDate(*a.Issued) {
 		return View{}, errors.New("Choose a valid issue date.")
 	}
-	if a.Purpose != nil && (len(*a.Purpose) > 200 || strings.ContainsAny(*a.Purpose, "\r\n")) {
-		return View{}, errors.New("Use a single short purpose.")
+	if a.TokenType != nil {
+		switch *a.TokenType {
+		case "", "PAT", "API key", "OAuth token", "Other":
+		default:
+			return View{}, errors.New("Choose a supported token type.")
+		}
 	}
 	if a.Operation != "setup" && !label.MatchString(a.Name) {
 		return View{}, errInput
@@ -210,6 +214,7 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 			r.Issued = ""
 			r.Expires = ""
 			r.Account = ""
+			r.TokenType = ""
 			r.Status = ""
 			r.Updated = now
 			msg = "Token replaced. Check the expiry date."
@@ -248,8 +253,11 @@ func (s *service) run(ctx context.Context, a Action) (View, error) {
 		if a.Issued != nil {
 			e.Issued = *a.Issued
 		}
-		if a.Purpose != nil {
-			e.Purpose = *a.Purpose
+		if a.TokenType != nil {
+			e.TokenType = *a.TokenType
+		}
+		if a.Operation != "edit" && strings.EqualFold(e.Provider, "GitHub") && (strings.HasPrefix(e.Secret, "ghp_") || strings.HasPrefix(e.Secret, "github_pat_")) {
+			e.TokenType = "PAT"
 		}
 		if e.Expires != "" && e.Issued > e.Expires {
 			return View{}, errors.New("Issue date must precede expiry.")

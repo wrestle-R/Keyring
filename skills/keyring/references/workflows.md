@@ -11,7 +11,7 @@ Use `manage_credential` with the selected name and the requested operation. The 
 | Operation | Public arguments and behavior |
 | --- | --- |
 | setup | Create a local passphrase. The first add also supports setup. |
-| add | Supply name and provider. Include account, purpose, issued and expires when known. Dates use YYYY-MM-DD. |
+| add | Supply name and provider. Include account, tokenType (PAT, API key, OAuth token or Other), issued and expires when known. Dates use YYYY-MM-DD. |
 | edit | Send the current name, optional rename, and any requested details. Preserve the existing expires date unless changing it. |
 | check | Verify one GitHub or npm token with its provider. Report the returned login or failure without guessing. |
 | replace | Replace a local token. Confirm the new identity and dates afterwards. |

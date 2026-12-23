@@ -1,8 +1,8 @@
 # Keyring
 
-I wanted to know which account a token belongs to and why I made it. A list of everything I’ve signed in to on my laptop doesn’t answer either question.
+I wanted to know which account a token belongs to and what type it is. A list of everything I’ve signed in to on my laptop doesn’t answer either question.
 
-Keyring shows personal access tokens in a T3 Code thread. Search by account, purpose, provider or token name. **Verify** asks GitHub or npm which account owns a token. A saved label stays separate from what the provider confirms.
+Keyring shows saved tokens in a T3 Code thread. Search by account, type, provider or token name. **Verify** asks GitHub or npm which account owns a token. A saved label stays separate from what the provider confirms.
 
 ![Keyring with three fictional token records](docs/dashboard.png)
 
@@ -20,7 +20,7 @@ npm ci --prefix Dashboard
 
 In T3 Code, open **Settings → Tools** and register a command server named `keyring`. Use the absolute path to the installed binary and the argument `serve`. Open Keyring in a fresh agent session.
 
-Choose **Add token**. Keep names and descriptions public. Enter the actual token and passphrase in the desktop prompts. Keep your passphrase safe. There’s no reset.
+Choose **Add token**. Keep names and account labels public. Enter the actual token and passphrase in the desktop prompts. Keep your passphrase safe. There’s no reset.
 
 ## Layout
 

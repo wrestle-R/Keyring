@@ -17,9 +17,9 @@ import (
 // Local opt-in references to individual GitHub PATs in Secret Service.
 // Service selectors are private to this process and never accepted from MCP.
 type reference struct {
-	Name     string `json:"name"`
-	Account  string `json:"account"`
-	Purpose  string `json:"purpose"`
+	Name    string `json:"name"`
+	Account string `json:"account"`
+
 	Saved    string `json:"saved"`
 	Issued   string `json:"issued,omitempty"`
 	Expires  string `json:"expires,omitempty"`
@@ -48,7 +48,7 @@ func (s *service) readReferences() ([]reference, error) {
 	for _, ref := range refs {
 		_, dateErr := time.Parse(time.RFC3339, ref.Saved)
 		key := strings.ToLower(ref.Name)
-		if dateErr != nil || names[key] || !label.MatchString(ref.Name) || !safeAccount.MatchString(ref.Account) || !validDate(ref.Issued) || !validDate(ref.Expires) || len(ref.Purpose) > 200 ||
+		if dateErr != nil || names[key] || !label.MatchString(ref.Name) || !safeAccount.MatchString(ref.Account) || !validDate(ref.Issued) || !validDate(ref.Expires) ||
 			(ref.Service != "github.com" && ref.Service != "github") || (ref.Selector != "" && !label.MatchString(ref.Selector)) {
 			return nil, errReference
 		}
@@ -69,7 +69,7 @@ func (s *service) references() ([]Entry, error) {
 	}
 	entries := []Entry{}
 	for _, r := range refs {
-		e := Entry{Name: r.Name, Provider: "GitHub", Desktop: true, Account: r.Account, Purpose: r.Purpose, Saved: r.Saved, Issued: r.Issued, Expires: r.Expires}
+		e := Entry{Name: r.Name, Provider: "GitHub", Desktop: true, Account: r.Account, TokenType: "PAT", Saved: r.Saved, Issued: r.Issued, Expires: r.Expires}
 		err = s.db.QueryRow("SELECT status,login,checked FROM desktop_checks WHERE ref=?", r.key()).Scan(&e.Status, &e.VerifiedAccount, &e.Checked)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, errStorage
