@@ -1,0 +1,4 @@
+interface:
+  display_name: "Keyring"
+  short_description: "Manage personal tokens in the T3 Keyring vault"
+  default_prompt: "Use $keyring to open my credential dashboard in T3 Code."
