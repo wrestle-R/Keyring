@@ -1,0 +1,6 @@
+/keyring
+/node_modules/
+/dist/
+*.db*
+*.age
+.env*
